@@ -4,7 +4,11 @@ import type { AppKitNetwork } from '@reown/appkit/networks'
 
 import { AppKit } from '../src/client/appkit-core.js'
 import { getAppKit } from '../src/library/react/index.js'
-import type { AppKitOptions } from '../src/utils/TypesUtil.js'
+import type {
+  AppKitOptions,
+  AppSignatureOptions,
+  AppSignatureParams
+} from '../src/utils/TypesUtil.js'
 import { PACKAGE_VERSION } from './constants.js'
 
 // -- Hooks ------------------------------------------------------------
@@ -34,7 +38,7 @@ export function createAppKit(options: CreateAppKit) {
 }
 
 export { AppKit }
-export type { AppKitOptions }
+export type { AppKitOptions, AppSignatureOptions, AppSignatureParams }
 
 // -- Hooks ------------------------------------------------------------
 export * from '../src/library/react/index.js'
