@@ -31,6 +31,29 @@ describe('Universal Adapter', () => {
     expect(init).toHaveBeenCalledOnce()
   })
 
+  it('should pass appSignature to UniversalProvider.init', async () => {
+    const init = vi.spyOn(UniversalProvider, 'init').mockImplementationOnce(vi.fn())
+    const appSignature = {
+      callback: vi.fn().mockResolvedValue({ appSignature: 'jwt' })
+    }
+
+    const appKit = new AppKit({ ...mockOptions, adapters: [], appSignature })
+    await appKit.ready()
+
+    expect(init).toHaveBeenCalledOnce()
+    expect(init.mock.calls[0]?.[0]).toMatchObject({ appSignature })
+  })
+
+  it('should not pass appSignature to UniversalProvider.init when not set', async () => {
+    const init = vi.spyOn(UniversalProvider, 'init').mockImplementationOnce(vi.fn())
+
+    const appKit = new AppKit({ ...mockOptions, adapters: [] })
+    await appKit.ready()
+
+    expect(init).toHaveBeenCalledOnce()
+    expect(init.mock.calls[0]?.[0]).not.toHaveProperty('appSignature')
+  })
+
   it('should not initialize UniversalProvider when provided in options', async () => {
     const init = vi.spyOn(UniversalProvider, 'init')
     const setManualWcControl = vi.spyOn(OptionsController, 'setManualWCControl')

@@ -99,11 +99,46 @@ export type AppKitOptions = {
    */
   universalProvider?: UniversalProvider
   /**
+   * Verify v4 App Signatures: signs the session proposal and every request sent over WalletConnect,
+   * so wallets can show your app's verified domain. The callback usually fetches the JWT from your
+   * backend (see `@walletconnect/app-signature`). If it throws, the call fails and nothing is sent
+   * unsigned. Passed to the UniversalProvider that AppKit creates; ignored when `universalProvider`
+   * is provided (set it on that provider instead).
+   * Requires a `@walletconnect/universal-provider` release with `appSignature` support.
+   * @default undefined
+   */
+  appSignature?: AppSignatureOptions
+  /**
    * The default account type used for each chain namespace.
    * @default "{ bip122: 'payment', eip155: 'smartAccount', polkadot: 'eoa', solana: 'eoa', ton: 'eoa' }"
    */
   defaultAccountTypes?: Partial<OptionsControllerState['defaultAccountTypes']>
 } & Omit<OptionsControllerState, 'defaultAccountTypes'>
+
+/**
+ * Parameters of the `appSignature` callback. Mirrors `Verify.AppSignatureParams` from
+ * `@walletconnect/types`, declared here until AppKit depends on a release that has it.
+ */
+export interface AppSignatureParams {
+  /** The plaintext JSON-RPC request (or response) object. */
+  request: Record<string, unknown>
+  /**
+   * `request` exactly as sent, as JSON text. The JWT's `sub` is base64url (no padding) of SHA-256
+   * over its UTF-8 bytes. Hash this string; re-serializing `request` may differ.
+   */
+  requestJson: string
+  /** Sign v3 only: the connection the message is for, to put verbatim in the JWT's `cnx` claim. */
+  cnx?: string
+}
+
+/**
+ * Mirrors `Verify.AppSignatureOptions` from `@walletconnect/types`, declared here until AppKit
+ * depends on a release that has it.
+ */
+export interface AppSignatureOptions {
+  /** Returns the `appSignature` JWT, usually from the app's backend. Throwing fails the call. */
+  callback: (params: AppSignatureParams) => Promise<{ appSignature: string }>
+}
 
 export interface FeatureConfigItem {
   featureName: keyof RemoteFeatures
