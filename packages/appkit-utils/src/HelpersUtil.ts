@@ -51,6 +51,7 @@ export const HelpersUtil = {
    * @param intervalMs - Time to wait between tries, in milliseconds.
    * @param maxRetries - Maximum number of times to try before stopping.
    * @returns A Promise that resolves to true if the condition becomes true in time, or false if it doesn't.
+   * Rejects with the error from conditionFn instead of leaving the promise pending.
    */
   withRetry({
     conditionFn,
@@ -63,23 +64,28 @@ export const HelpersUtil = {
   }): Promise<boolean> {
     let attempts = 0
 
-    return new Promise(resolve => {
-      async function tryCheck() {
+    return new Promise((resolve, reject) => {
+      const tryCheck = () => {
         attempts += 1
 
-        const isConditionMet = await conditionFn()
+        Promise.resolve()
+          .then(() => conditionFn())
+          .then(isConditionMet => {
+            if (isConditionMet) {
+              resolve(true)
 
-        if (isConditionMet) {
-          return resolve(true)
-        }
+              return
+            }
 
-        if (attempts >= maxRetries) {
-          return resolve(false)
-        }
+            if (attempts >= maxRetries) {
+              resolve(false)
 
-        setTimeout(tryCheck, intervalMs)
+              return
+            }
 
-        return null
+            setTimeout(tryCheck, intervalMs)
+          })
+          .catch(reject)
       }
 
       tryCheck()
