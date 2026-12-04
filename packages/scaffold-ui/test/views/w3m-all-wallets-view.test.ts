@@ -120,7 +120,7 @@ describe('W3mAllWalletsView', () => {
     await element.updateComplete
 
     expect(element['badge']).toBe('certified')
-    expect(snackSpy).toHaveBeenCalledWith('Only WalletConnect certified', {
+    expect(snackSpy).toHaveBeenCalledWith('Only Gold Members', {
       icon: 'walletConnectBrown',
       iconColor: 'accent-100'
     })
