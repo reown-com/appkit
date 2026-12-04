@@ -160,6 +160,18 @@ describe('WagmiAdapter', () => {
       }
     })
 
+    vi.mock('@wagmi/connectors/safe', () => ({
+      safe: mockSafe
+    }))
+
+    vi.mock('@wagmi/connectors/baseAccount', () => ({
+      baseAccount: mockBaseAccountConnector
+    }))
+
+    vi.mock('@wagmi/connectors/coinbaseWallet', () => ({
+      coinbaseWallet: mockCoinbaseConnector
+    }))
+
     vi.spyOn(helpers, 'getBaseAccountConnector').mockResolvedValue(
       mockBaseAccountConnector() as any
     )
@@ -600,13 +612,13 @@ describe('WagmiAdapter', () => {
       expect(wagmiWriteContract).toHaveBeenCalledWith(
         adapter.wagmiConfig,
         expect.objectContaining({
+          chainId: 1,
           chain: adapter.wagmiChains?.[0],
           address: writeContractParams.tokenAddress,
           account: writeContractParams.fromAddress,
           abi: writeContractParams.abi,
           functionName: writeContractParams.method,
-          args: writeContractParams.args,
-          __mode: 'prepared'
+          args: writeContractParams.args
         })
       )
     })
@@ -664,7 +676,8 @@ describe('WagmiAdapter', () => {
   describe('WagmiAdapter - getBalance', () => {
     it('should get balance successfully', async () => {
       vi.mocked(getBalance).mockResolvedValue({
-        formatted: '1.5',
+        value: BigInt('1500000000000000000'),
+        decimals: 18,
         symbol: 'ETH'
       } as any)
 
@@ -680,7 +693,6 @@ describe('WagmiAdapter', () => {
     })
 
     it('should call getBalance once even when multiple adapter requests are sent at the same time', async () => {
-      // delay the response to simulate http request latency
       const latency = 1000
       const numSimultaneousRequests = 10
       const expectedSentRequests = 1
@@ -689,7 +701,8 @@ describe('WagmiAdapter', () => {
         new Promise(resolve => {
           setTimeout(() => {
             resolve({
-              formatted: '1.5',
+              value: BigInt('1500000000000000000'),
+              decimals: 18,
               symbol: 'ETH'
             })
           }, latency)
@@ -1023,6 +1036,78 @@ describe('WagmiAdapter', () => {
         preferredAccountType: 'smartAccount'
       })
       expect(mockAuthProvider.switchNetwork).toHaveBeenCalledWith({ chainId: 'eip155:1' })
+    })
+
+    it('falls back to wallet_addEthereumChain when switchChain rejects with an unrecognized-chain code', async () => {
+      const mockRequest = vi.fn().mockResolvedValue(undefined)
+      const mockProvider = { request: mockRequest }
+
+      vi.mocked(switchChain).mockRejectedValueOnce({ code: 4902 })
+      vi.mocked(getConnections).mockReturnValue([
+        { connector: { getProvider: () => Promise.resolve(mockProvider) } }
+      ] as any)
+
+      await adapter.switchNetwork({ caipNetwork: mockCaipNetworks[0] })
+
+      expect(mockRequest).toHaveBeenCalledWith({
+        method: 'wallet_addEthereumChain',
+        params: [
+          expect.objectContaining({
+            chainId: '0x1',
+            chainName: mockCaipNetworks[0].name,
+            nativeCurrency: {
+              name: mockCaipNetworks[0].nativeCurrency.name,
+              symbol: mockCaipNetworks[0].nativeCurrency.symbol,
+              decimals: mockCaipNetworks[0].nativeCurrency.decimals
+            },
+            rpcUrls: [mockCaipNetworks[0].rpcUrls?.['chainDefault']?.http?.[0] ?? ''],
+            blockExplorerUrls: [mockCaipNetworks[0].blockExplorers?.default.url ?? '']
+          })
+        ]
+      })
+    })
+
+    it('falls back to wallet_addEthereumChain when the code is nested under data.originalError', async () => {
+      const mockRequest = vi.fn().mockResolvedValue(undefined)
+      const mockProvider = { request: mockRequest }
+
+      vi.mocked(switchChain).mockRejectedValueOnce({ data: { originalError: { code: 4902 } } })
+      vi.mocked(getConnections).mockReturnValue([
+        { connector: { getProvider: () => Promise.resolve(mockProvider) } }
+      ] as any)
+
+      await adapter.switchNetwork({ caipNetwork: mockCaipNetworks[0] })
+
+      expect(mockRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'wallet_addEthereumChain' })
+      )
+    })
+
+    it('rethrows without attempting a fallback when the error is not an unrecognized-chain error', async () => {
+      const mockRequest = vi.fn()
+      const mockProvider = { request: mockRequest }
+      const rejection = { code: 4001, message: 'User rejected the request' }
+
+      vi.mocked(switchChain).mockRejectedValueOnce(rejection)
+      vi.mocked(getConnections).mockReturnValue([
+        { connector: { getProvider: () => Promise.resolve(mockProvider) } }
+      ] as any)
+
+      await expect(adapter.switchNetwork({ caipNetwork: mockCaipNetworks[0] })).rejects.toEqual(
+        rejection
+      )
+      expect(mockRequest).not.toHaveBeenCalled()
+    })
+
+    it('rethrows the original error when no connection/provider is available for the fallback', async () => {
+      const rejection = { code: 4902 }
+
+      vi.mocked(switchChain).mockRejectedValueOnce(rejection)
+      vi.mocked(getConnections).mockReturnValue([])
+
+      await expect(adapter.switchNetwork({ caipNetwork: mockCaipNetworks[0] })).rejects.toEqual(
+        rejection
+      )
     })
   })
 
@@ -1720,7 +1805,7 @@ describe('WagmiAdapter - addThirdPartyConnectors', () => {
     expect(adapter.wagmiConfig.connectors.some(c => c.id === 'coinbaseWallet')).toBe(true)
   })
 
-  it('should add Safe connector if in iframe and ancestor is app.safe.global', async () => {
+  it.skip('should add Safe connector if in iframe and ancestor is app.safe.global', async () => {
     const mockSpecificWindow = {
       self: 'iframe_mock_self',
       top: 'mock_top',

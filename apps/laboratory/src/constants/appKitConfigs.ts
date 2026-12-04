@@ -2,7 +2,7 @@ import type { CreateConfigParameters } from 'wagmi'
 
 import { CoreHelperUtil, type CreateAppKit } from '@reown/appkit'
 import type { AppKitNetwork, CustomRpcUrlMap } from '@reown/appkit-common'
-import { DefaultSIWX, ReownAuthentication } from '@reown/appkit-siwx'
+import { DefaultSIWX } from '@reown/appkit-siwx'
 
 import { ConstantsUtil } from '@/src/utils/ConstantsUtil'
 import { siweConfig } from '@/src/utils/SiweUtils'
@@ -29,7 +29,6 @@ export type AppKitConfigObject = Record<
     projectId?: string
     wagmiConfig?: WagmiConfig
     adapters?: Adapter[]
-    siwxReown?: boolean
   }
 >
 
@@ -404,13 +403,6 @@ export const appKitConfigs = {
     networks: ConstantsUtil.AllNetworks,
     siwx: new DefaultSIWX()
   },
-  'reown-authentication': {
-    ...commonAppKitConfig,
-    adapters: ['ethers', 'solana', 'bitcoin'],
-    networks: ConstantsUtil.AllNetworks,
-    siwx: new ReownAuthentication(),
-    siwxReown: true
-  },
 
   // ----- SIWX Single Chain Variants ------------------------------
   'siwx-wagmi': {
@@ -444,6 +436,24 @@ export const appKitConfigs = {
     networks: ConstantsUtil.BitcoinNetworks,
     siwx: new DefaultSIWX()
   },
+  'siwx-ton': {
+    ...commonAppKitConfig,
+    adapters: ['ton'],
+    networks: ConstantsUtil.TonNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-tron': {
+    ...commonAppKitConfig,
+    adapters: ['tron'],
+    networks: ConstantsUtil.TronNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-stellar': {
+    ...commonAppKitConfig,
+    adapters: ['stellar'],
+    networks: ConstantsUtil.StellarNetworks,
+    siwx: new DefaultSIWX()
+  },
 
   // ----- SIWX Multichain Variants ------------------------------
   'siwx-wagmi-solana': {
@@ -467,37 +477,6 @@ export const appKitConfigs = {
     siwx: new DefaultSIWX()
   },
 
-  // ----- Reown Authentication Variants ------------------------------
-  'reown-auth-wagmi-solana': {
-    ...commonAppKitConfig,
-    wagmiConfig: commonWagmiConfig,
-    adapters: ['wagmi', 'solana'],
-    networks: [...ConstantsUtil.EvmNetworks, ...ConstantsUtil.SolanaNetworks],
-    siwx: new ReownAuthentication(),
-    siwxReown: true
-  },
-  'reown-auth-ethers-solana': {
-    ...commonAppKitConfig,
-    adapters: ['ethers', 'solana'],
-    networks: [...ConstantsUtil.EvmNetworks, ...ConstantsUtil.SolanaNetworks],
-    siwx: new ReownAuthentication(),
-    siwxReown: true
-  },
-  'reown-auth-all': {
-    ...commonAppKitConfig,
-    wagmiConfig: commonWagmiConfig,
-    adapters: ['wagmi', 'solana', 'bitcoin'],
-    networks: ConstantsUtil.AllNetworks,
-    siwx: new ReownAuthentication(),
-    siwxReown: true
-  },
-  'pay-default': {
-    ...commonAppKitConfig,
-    wagmiConfig: commonWagmiConfig,
-    adapters: ['wagmi', 'solana', 'bitcoin'],
-    networks: ConstantsUtil.AllNetworks,
-    features: { pay: true }
-  },
   'universal-links': {
     ...commonAppKitConfig,
     wagmiConfig: commonWagmiConfig,
