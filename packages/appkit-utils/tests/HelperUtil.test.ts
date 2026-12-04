@@ -85,6 +85,39 @@ describe('HelpersUtil', () => {
       expect(result).toBe(true)
       expect(conditionFn).toHaveBeenCalledTimes(1)
     })
+
+    it('rejects when the condition throws on the first try', async () => {
+      const promise = HelpersUtil.withRetry({
+        conditionFn: () => {
+          throw new Error('sync fail')
+        },
+        intervalMs: 50,
+        maxRetries: 3
+      })
+
+      await expect(promise).rejects.toThrow('sync fail')
+    })
+
+    it('rejects when the condition rejects on a later try', async () => {
+      let attempts = 0
+      const promise = HelpersUtil.withRetry({
+        conditionFn: () => {
+          attempts += 1
+          if (attempts === 2) {
+            return Promise.reject(new Error('later fail'))
+          }
+
+          return false
+        },
+        intervalMs: 50,
+        maxRetries: 4
+      })
+      const assertion = expect(promise).rejects.toThrow('later fail')
+
+      await vi.advanceTimersByTimeAsync(50)
+      await assertion
+      expect(attempts).toBe(2)
+    })
   })
 
   describe('getOtherAuthNamespaces', () => {
