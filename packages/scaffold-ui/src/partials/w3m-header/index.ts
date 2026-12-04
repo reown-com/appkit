@@ -270,6 +270,7 @@ export class W3mHeader extends LitElement {
         id="dynamic"
         data-testid="w3m-account-select-network"
         active-network=${ifDefined(this.network?.name)}
+        label=${this.network?.name ? `Select network, ${this.network.name}` : 'Select network'}
         @click=${this.onNetworks.bind(this)}
         imageSrc=${ifDefined(this.networkImage)}
       ></wui-select>`

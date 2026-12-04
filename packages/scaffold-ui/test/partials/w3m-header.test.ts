@@ -313,5 +313,22 @@ describe('W3mHeader', () => {
       const backButton = HelpersUtil.getByTestId(element, 'header-back')
       expect(backButton?.getAttribute('label')).toBe('Back')
     })
+
+    it('should label the network select with the active network', async () => {
+      vi.spyOn(RouterController, 'state', 'get').mockReturnValue({
+        ...RouterController.state,
+        view: 'Account'
+      })
+      vi.spyOn(OptionsController, 'state', 'get').mockReturnValue({
+        ...OptionsController.state,
+        enableNetworkSwitch: true
+      })
+      ChainController.setActiveCaipNetwork(mockNetwork)
+      element.requestUpdate()
+      await elementUpdated(element)
+
+      const networkSelect = HelpersUtil.getByTestId(element, ACCOUNT_SELECT_NETWORK_TEST_ID)
+      expect(networkSelect?.getAttribute('label')).toBe('Select network, Test Network')
+    })
   })
 })
