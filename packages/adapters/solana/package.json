@@ -65,7 +65,6 @@
     "@wallet-standard/base": "1.1.0",
     "@wallet-standard/features": "1.1.0",
     "@walletconnect/universal-provider": "2.23.7",
-    "@solana/spl-token": "0.4.14",
     "valtio": "2.1.7"
   },
   "optionalDependencies": {
