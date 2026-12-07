@@ -1,0 +1,36 @@
+name: Deploy to Hugging Face Space
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Hugging Face
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Setup Git Configuration
+        run: |
+          git config --global user.name "Sky Meilin"
+          git config --global user.email "skymeilin@users.noreply.github.com"
+
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_URL: ${{ secrets.HF_SPACE_URL }}
+        run: |
+          # Entfernt führendes https:// für die korrekte Token-Authentifizierung
+          CLEAN_URL=$(echo "$HF_SPACE_URL" | sed 's|https://||')
+          
+          # Erstellt das Remote-Ziel und führt den Push aus
+          git remote add hf "https://skymeilin:${HF_TOKEN}@${CLEAN_URL}" || git remote set-url hf "https://skymeilin:${HF_TOKEN}@${CLEAN_URL}"
+          git push -f hf main
