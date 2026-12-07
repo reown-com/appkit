@@ -768,9 +768,21 @@ describe('WagmiAdapter', () => {
         rpcUrl: 'https://rpc.walletconnect.org'
       })
 
-      expect(result.address).toBe('0x123')
-      expect(result.type).toBe('INJECTED')
-      expect(result.chainId).toBe(1)
+      expect(result?.address).toBe('0x123')
+      expect(result?.type).toBe('INJECTED')
+      expect(result?.chainId).toBe(1)
+    })
+
+    it('should return undefined when wagmi has no connection for the connector', async () => {
+      vi.mocked(getConnections).mockReturnValue([])
+      const result = await adapter.syncConnection({
+        id: 'test-connector',
+        chainId: 1,
+        namespace: 'eip155',
+        rpcUrl: 'https://rpc.walletconnect.org'
+      })
+
+      expect(result).toBeUndefined()
     })
 
     it('should disconnect successfully', async () => {
