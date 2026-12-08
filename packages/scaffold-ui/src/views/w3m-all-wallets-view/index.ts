@@ -54,7 +54,7 @@ export class W3mAllWalletsView extends LitElement {
   private onCertifiedSwitchChange(event: CustomEvent<boolean>) {
     if (event.detail) {
       this.badge = 'certified'
-      SnackController.showSvg('Only WalletConnect certified', {
+      SnackController.showSvg('Only Gold Members', {
         icon: 'walletConnectBrown',
         iconColor: 'accent-100'
       })
