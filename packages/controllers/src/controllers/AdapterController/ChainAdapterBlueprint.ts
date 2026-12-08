@@ -409,11 +409,11 @@ export abstract class AdapterBlueprint<
   /**
    * Synchronizes the connection with the given parameters.
    * @param {AdapterBlueprint.SyncConnectionParams} params - Synchronization parameters
-   * @returns {Promise<AdapterBlueprint.ConnectResult>} Connection result
+   * @returns {Promise<AdapterBlueprint.ConnectResult | undefined>} Connection result, or undefined when there is no connection
    */
   public abstract syncConnection(
     params: AdapterBlueprint.SyncConnectionParams
-  ): Promise<AdapterBlueprint.ConnectResult>
+  ): Promise<AdapterBlueprint.ConnectResult | undefined>
 
   /**
    * Signs a message with the connected wallet.

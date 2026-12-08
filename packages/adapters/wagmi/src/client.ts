@@ -618,7 +618,7 @@ export class WagmiAdapter extends AdapterBlueprint {
 
   public async syncConnection(
     params: AdapterBlueprint.SyncConnectionParams
-  ): Promise<AdapterBlueprint.ConnectResult> {
+  ): Promise<AdapterBlueprint.ConnectResult | undefined> {
     const { id, chainId } = params
     const connections = getConnections(this.wagmiConfig)
     const connection = connections.find(c => c.connector.id === id)
@@ -647,12 +647,16 @@ export class WagmiAdapter extends AdapterBlueprint {
       }
     }
 
+    if (!connection?.accounts.length) {
+      return undefined
+    }
+
     return {
-      chainId: Number(connection?.chainId),
-      address: this.toChecksummedAddress(connection?.accounts[0] as string),
+      chainId: Number(connection.chainId),
+      address: this.toChecksummedAddress(connection.accounts[0] as string),
       provider,
-      type: connection?.connector.type?.toUpperCase() as ConnectorType,
-      id: connection?.connector.id as string
+      type: connection.connector.type?.toUpperCase() as ConnectorType,
+      id: connection.connector.id
     }
   }
 
