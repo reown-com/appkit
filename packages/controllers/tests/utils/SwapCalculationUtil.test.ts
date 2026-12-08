@@ -46,6 +46,21 @@ describe('SwapCalculationUtil', () => {
     ).toEqual(false)
   })
 
+  it('should return undefined price impact when a token has no USD price', () => {
+    const params = {
+      sourceTokenAmount: '1',
+      sourceTokenPriceInUSD: 2,
+      toTokenAmount: '1',
+      toTokenPriceInUSD: 1
+    }
+
+    expect(SwapCalculationUtil.getPriceImpact(params)).toEqual(50)
+    expect(
+      SwapCalculationUtil.getPriceImpact({ ...params, sourceTokenPriceInUSD: 0 })
+    ).toBeUndefined()
+    expect(SwapCalculationUtil.getPriceImpact({ ...params, toTokenPriceInUSD: 0 })).toBeUndefined()
+  })
+
   it('should calculate the maximum slippage as expected', () => {
     const maxSlippage = SwapCalculationUtil.getMaxSlippage(1, '1')
     expect(maxSlippage).toEqual(0.01)
