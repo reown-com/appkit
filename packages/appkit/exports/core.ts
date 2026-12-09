@@ -1,5 +1,9 @@
 import { AppKit } from '../src/client/appkit-core.js'
-import type { AppKitOptions } from '../src/utils/TypesUtil.js'
+import type {
+  AppKitOptions,
+  AppSignatureOptions,
+  AppSignatureParams
+} from '../src/utils/TypesUtil.js'
 import { PACKAGE_VERSION } from './constants.js'
 
 // -- Utils & Other -----------------------------------------------------
@@ -23,4 +27,4 @@ export function createAppKit(options: CreateAppKit) {
 }
 
 export { AppKit }
-export type { AppKitOptions }
+export type { AppKitOptions, AppSignatureOptions, AppSignatureParams }
