@@ -294,4 +294,72 @@ describe('W3mHeader', () => {
       expect(networkSelect).toBeNull()
     })
   })
+
+  describe('Accessible Names', () => {
+    it('should label the help and close buttons', async () => {
+      const helpButton = element.shadowRoot?.querySelector('wui-icon-button[icon="helpCircle"]')
+      const closeButton = HelpersUtil.getByTestId(element, 'w3m-header-close')
+
+      expect(helpButton?.getAttribute('label')).toBe('Help')
+      expect(closeButton?.getAttribute('label')).toBe('Close')
+    })
+
+    it('should label the back button', async () => {
+      RouterController.push('Networks')
+      element.requestUpdate()
+      await element.updateComplete
+      await elementUpdated(element)
+
+      const backButton = HelpersUtil.getByTestId(element, 'header-back')
+      expect(backButton?.getAttribute('label')).toBe('Back')
+    })
+
+    it('should label the network select with the active network', async () => {
+      vi.spyOn(RouterController, 'state', 'get').mockReturnValue({
+        ...RouterController.state,
+        view: 'Account'
+      })
+      vi.spyOn(OptionsController, 'state', 'get').mockReturnValue({
+        ...OptionsController.state,
+        enableNetworkSwitch: true
+      })
+      ChainController.setActiveCaipNetwork(mockNetwork)
+      element.requestUpdate()
+      await elementUpdated(element)
+
+      const networkSelect = HelpersUtil.getByTestId(element, ACCOUNT_SELECT_NETWORK_TEST_ID)
+      expect(networkSelect?.getAttribute('label')).toBe('Select network, Test Network')
+    })
+
+    it('should label the network select without a network name when none is active', async () => {
+      vi.spyOn(RouterController, 'state', 'get').mockReturnValue({
+        ...RouterController.state,
+        view: 'Account'
+      })
+      vi.spyOn(OptionsController, 'state', 'get').mockReturnValue({
+        ...OptionsController.state,
+        enableNetworkSwitch: true
+      })
+      vi.spyOn(ChainController, 'state', 'get').mockReturnValue({
+        ...ChainController.state,
+        activeCaipNetwork: undefined
+      })
+      element = await fixture(html`<w3m-header></w3m-header>`)
+      await elementUpdated(element)
+
+      const networkSelect = HelpersUtil.getByTestId(element, ACCOUNT_SELECT_NETWORK_TEST_ID)
+      expect(networkSelect?.getAttribute('label')).toBe('Select network')
+    })
+
+    it('should label the smart sessions button', async () => {
+      RouterController.push('Account')
+      OptionsController.state.features = { smartSessions: true }
+      element.requestUpdate()
+      await element.updateComplete
+      await elementUpdated(element)
+
+      const smartSessionsButton = HelpersUtil.getByTestId(element, 'w3m-header-smart-sessions')
+      expect(smartSessionsButton?.getAttribute('label')).toBe('Smart Sessions')
+    })
+  })
 })
