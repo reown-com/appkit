@@ -139,7 +139,7 @@ describe('UnisatConnector', () => {
       const txid = await connector.sendTransfer({ amount: '1500', recipient: 'mock_to_address' })
 
       expect(txid).toBe('mock_txhash')
-      expect(wallet.sendBitcoin).toHaveBeenCalledWith('mock_to_address', 0.000015)
+      expect(wallet.sendBitcoin).toHaveBeenCalledWith('mock_to_address', 1500)
     })
 
     it('should throw an error if the network is unavailable', async () => {
