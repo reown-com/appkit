@@ -3,8 +3,12 @@ import {
   SolanaSignMessage,
   SolanaSignTransaction
 } from '@solana/wallet-standard-features'
+import { PublicKey } from '@solana/web3.js'
+import type { WalletAccount } from '@wallet-standard/base'
 import { StandardConnect, StandardDisconnect } from '@wallet-standard/features'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { ConnectorController } from '@reown/appkit-controllers'
 
 import { WalletStandardProvider } from '../providers/WalletStandardProvider.js'
 import { WalletStandardFeatureNotSupportedError } from '../providers/shared/Errors.js'
@@ -225,4 +229,67 @@ describe('WalletStandardProvider specific tests', () => {
     // should be the exact same object guaranteeing usage of requestedChains object
     expect(walletStandardProvider.chains[0]).toBe(requestedChains[testingChainIndex])
   })
+
+  it('emits disconnect once when the active wallet reports no accounts', () => {
+    vi.spyOn(ConnectorController, 'getConnectorId').mockReturnValue(walletStandardProvider.id)
+    const onChange = changeListener(wallet)
+
+    onChange({ accounts: [] })
+    onChange({ accounts: [] })
+
+    expect(emitSpy).toHaveBeenCalledTimes(1)
+    expect(emitSpy).toHaveBeenCalledWith('disconnect', undefined)
+
+    onChange({ accounts: wallet.accounts })
+    onChange({ accounts: [] })
+
+    const disconnectEmits = emitSpy.mock.calls.filter(call => call[0] === 'disconnect')
+    expect(disconnectEmits).toHaveLength(2)
+  })
+
+  it('does not disconnect when the change still has an account', () => {
+    vi.spyOn(ConnectorController, 'getConnectorId').mockReturnValue(walletStandardProvider.id)
+    const onChange = changeListener(wallet)
+
+    onChange({ accounts: wallet.accounts })
+
+    expect(emitSpy).toHaveBeenCalledWith(
+      'accountsChanged',
+      new PublicKey(wallet.accounts[0].publicKey)
+    )
+    expect(emitSpy).not.toHaveBeenCalledWith('disconnect', undefined)
+  })
+
+  it('ignores an empty account list from a wallet that is not the active session', () => {
+    vi.spyOn(ConnectorController, 'getConnectorId').mockReturnValue('other-wallet')
+    const onChange = changeListener(wallet)
+
+    onChange({ accounts: [] })
+
+    expect(emitSpy).not.toHaveBeenCalled()
+  })
+
+  it('emits disconnect once when switching wallets clears accounts inside disconnect()', async () => {
+    vi.spyOn(ConnectorController, 'getConnectorId').mockReturnValue(walletStandardProvider.id)
+    const onChange = changeListener(wallet)
+    vi.mocked(wallet.features[StandardDisconnect].disconnect).mockImplementation(async () => {
+      onChange({ accounts: [] })
+    })
+
+    await walletStandardProvider.disconnect()
+
+    const disconnectEmits = emitSpy.mock.calls.filter(call => call[0] === 'disconnect')
+    expect(disconnectEmits).toHaveLength(1)
+    expect(disconnectEmits[0]).toEqual(['disconnect', undefined])
+  })
 })
+
+function changeListener(wallet: ReturnType<typeof mockWalletStandard>) {
+  const on = vi.mocked(wallet.features['standard:events'].on)
+  const registration = on.mock.calls.find(call => call[0] === 'change')
+  if (!registration?.[1]) {
+    throw new Error('standard:events change listener was not registered')
+  }
+
+  return registration[1] as (params: { accounts: readonly WalletAccount[] }) => void
+}

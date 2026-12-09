@@ -79,6 +79,8 @@ export class WalletStandardProvider extends ProviderEventEmitter implements Sola
   public readonly provider = this as CoreProvider
 
   private readonly requestedChains: WalletStandardProviderConfig['requestedChains']
+  private emittedSessionDisconnect = false
+  private handlingOwnDisconnect = false
 
   constructor({ wallet, getActiveChain, requestedChains }: WalletStandardProviderConfig) {
     super()
@@ -127,6 +129,7 @@ export class WalletStandardProvider extends ProviderEventEmitter implements Sola
 
     const account = this.getAccount(true)
     const publicKey = new PublicKey(account.publicKey)
+    this.emittedSessionDisconnect = false
     this.emit('connect', publicKey)
 
     return account.address
@@ -135,7 +138,14 @@ export class WalletStandardProvider extends ProviderEventEmitter implements Sola
   public async disconnect() {
     const feature = this.getWalletFeature(StandardDisconnect)
 
-    await feature.disconnect()
+    this.handlingOwnDisconnect = true
+    try {
+      await feature.disconnect()
+    } finally {
+      this.handlingOwnDisconnect = false
+    }
+
+    this.emittedSessionDisconnect = true
     this.emit('disconnect', undefined)
   }
 
@@ -314,13 +324,38 @@ export class WalletStandardProvider extends ProviderEventEmitter implements Sola
     const features = this.getWalletFeature(StandardEvents)
 
     features.on('change', params => {
-      if (params.accounts) {
-        const account = params.accounts[0]
-
-        if (account) {
-          this.emit('accountsChanged', new PublicKey(account.publicKey))
-        }
+      if (!params.accounts) {
+        return
       }
+
+      const account = params.accounts[0]
+
+      if (account) {
+        this.emittedSessionDisconnect = false
+        this.emit('accountsChanged', new PublicKey(account.publicKey))
+
+        return
+      }
+
+      // Empty accounts disconnect the selected session once. disconnect() already covers a wallet switch.
+      if (params.accounts.length > 0 || this.handlingOwnDisconnect) {
+        return
+      }
+
+      this.emitSessionDisconnect()
     })
+  }
+
+  private emitSessionDisconnect() {
+    if (this.emittedSessionDisconnect) {
+      return
+    }
+
+    if (ConnectorController.getConnectorId(this.chain) !== this.id) {
+      return
+    }
+
+    this.emittedSessionDisconnect = true
+    this.emit('disconnect', undefined)
   }
 }
