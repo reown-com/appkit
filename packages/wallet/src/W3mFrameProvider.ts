@@ -689,6 +689,17 @@ export class W3mFrameProvider {
 
     let iframeReadyTimeout: ReturnType<typeof setTimeout> | undefined = undefined
 
+    /**
+     * A dedicated controller per request. Timeouts used to abort the shared
+     * `ErrorUtil.EmbeddedWalletAbortController`, which only unregisters the `message` listener and
+     * leaves the request pending forever, while permanently breaking every following request of
+     * the embedded wallet (an `AbortSignal` cannot be reset).
+     */
+    const abortController = new AbortController()
+    const sharedAbortController = this.abortController
+
+    let timeoutMessage: string | undefined = undefined
+
     function replaceEventType(type: AppEventType['type']) {
       return type.replace('@w3m-app/', '')
     }
@@ -707,14 +718,28 @@ export class W3mFrameProvider {
       !safeEventTypes.includes(event.type as (typeof safeEventTypes)[number])
     ) {
       iframeReadyTimeout = setTimeout(() => {
+        timeoutMessage = 'The embedded wallet could not be loaded in time'
         this.onTimeout?.('iframe_load_failed')
-        this.abortController.abort()
+        abortController.abort()
       }, 20_000)
     }
 
-    await this.w3mFrame.frameLoadPromise
-
-    clearTimeout(iframeReadyTimeout)
+    try {
+      /*
+       * The iframe may never become ready, so race the load promise against this request's signal
+       * to reject the caller instead of awaiting forever.
+       */
+      await Promise.race([
+        this.w3mFrame.frameLoadPromise,
+        new Promise<never>((_resolve, reject) => {
+          abortController.signal.addEventListener('abort', () => {
+            reject(new Error(timeoutMessage ?? 'Something went wrong'))
+          })
+        })
+      ])
+    } finally {
+      clearTimeout(iframeReadyTimeout)
+    }
 
     const shouldCheckForTimeout = [
       W3mFrameConstants.APP_CONNECT_EMAIL,
@@ -726,28 +751,59 @@ export class W3mFrameProvider {
       .map(replaceEventType)
       .includes(type)
 
-    // If the request is not being resolved after 2 minutes, timeout.
-    if (shouldCheckForTimeout) {
-      requestTimeout = setTimeout(() => {
-        this.onTimeout?.('iframe_request_timeout')
-        this.abortController.abort()
-      }, 120_000)
-    }
-
     return new Promise((resolve, reject) => {
+      /**
+       * A session level abort (the shared controller) must still cancel this request, but the
+       * reverse is not true: a request timeout must only settle this request.
+       */
+      function onSharedAbort() {
+        abortController.abort()
+      }
+
+      function cleanup() {
+        clearTimeout(requestTimeout)
+        clearTimeout(iframeReadyTimeout)
+        sharedAbortController.signal.removeEventListener('abort', onSharedAbort)
+      }
+
+      // If the request is not being resolved after 2 minutes, timeout.
+      if (shouldCheckForTimeout) {
+        requestTimeout = setTimeout(() => {
+          timeoutMessage = 'The embedded wallet request timed out'
+          this.onTimeout?.('iframe_request_timeout')
+          abortController.abort()
+        }, 120_000)
+      }
+
+      if (sharedAbortController.signal.aborted) {
+        abortController.abort()
+      }
+
+      // A listener registered on an already aborted signal never fires, so settle eagerly instead.
+      if (abortController.signal.aborted) {
+        cleanup()
+        if (type !== 'GET_FARCASTER_URI') {
+          reject(new Error(timeoutMessage ?? 'Something went wrong'))
+        }
+
+        return
+      }
+
+      sharedAbortController.signal.addEventListener('abort', onSharedAbort)
+
       const id = Math.random().toString(36).substring(7)
       this.w3mLogger?.logger.info?.({ event, id }, 'Sending app event')
       this.w3mFrame.events.postAppEvent({ ...event, id } as W3mFrameTypes.AppEvent)
-      const abortController = new AbortController()
       if (type === 'RPC_REQUEST') {
         const rpcEvent = event as Extract<W3mFrameTypes.AppEvent, { type: '@w3m-app/RPC_REQUEST' }>
         this.openRpcRequests.set(id, { ...rpcEvent.payload, abortController })
       }
       abortController.signal.addEventListener('abort', () => {
+        cleanup()
         if (type === 'RPC_REQUEST') {
           reject(new Error('Request was aborted'))
         } else if (type !== 'GET_FARCASTER_URI') {
-          reject(new Error('Something went wrong'))
+          reject(new Error(timeoutMessage ?? 'Something went wrong'))
         }
       })
 
@@ -758,23 +814,13 @@ export class W3mFrameProvider {
         logger?.logger.info?.({ framEvent, id }, 'Received frame response')
         this.openRpcRequests.delete(framEvent.id)
         if (framEvent.type === `@w3m-frame/${type}_SUCCESS`) {
-          if (requestTimeout) {
-            clearTimeout(requestTimeout)
-          }
-          if (iframeReadyTimeout) {
-            clearTimeout(iframeReadyTimeout)
-          }
+          cleanup()
           if ('payload' in framEvent) {
             resolve(framEvent.payload)
           }
           resolve(undefined as unknown as W3mFrameTypes.Responses[`Frame${T}Response`])
         } else if (framEvent.type === `@w3m-frame/${type}_ERROR`) {
-          if (requestTimeout) {
-            clearTimeout(requestTimeout)
-          }
-          if (iframeReadyTimeout) {
-            clearTimeout(iframeReadyTimeout)
-          }
+          cleanup()
           if ('payload' in framEvent) {
             reject(new Error(framEvent.payload?.message || 'An error occurred'))
           }
@@ -784,7 +830,7 @@ export class W3mFrameProvider {
       this.w3mFrame.events.registerFrameEventHandler(
         id,
         frameEvent => handler(frameEvent, this.w3mLogger),
-        this.abortController.signal
+        abortController.signal
       )
     })
   }
