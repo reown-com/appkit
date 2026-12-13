@@ -9,7 +9,7 @@ import { type MockInstance, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CaipNetwork } from '@reown/appkit-common'
 import { ChainController, CoreHelperUtil } from '@reown/appkit-controllers'
 import { HelpersUtil } from '@reown/appkit-utils'
-import { bitcoin, bitcoinTestnet, mainnet } from '@reown/appkit/networks'
+import { bitcoin, bitcoinRegtest, bitcoinTestnet, mainnet } from '@reown/appkit/networks'
 
 import { SatsConnectConnector } from '../../src/connectors/SatsConnectConnector'
 import { mockSatsConnectProvider } from '../mocks/mockSatsConnect'
@@ -367,6 +367,48 @@ describe('SatsConnectConnector', () => {
     await expect(connector.connect()).resolves.not.toThrow()
   })
 
+  it('should switch to Regtest network', async () => {
+    const requestSpy = vi
+      .spyOn(mocks.wallet, 'request')
+      .mockResolvedValue(mockSatsConnectProvider.mockRequestResolve(true))
+
+    await connector.switchNetwork(bitcoinRegtest.caipNetworkId)
+
+    expect(requestSpy).toHaveBeenCalledWith('wallet_changeNetwork', {
+      name: BitcoinNetworkType.Regtest
+    })
+  })
+
+  it('should connect while Regtest is the active network', async () => {
+    vi.spyOn(ChainController, 'getActiveCaipNetwork').mockReturnValue(bitcoinRegtest)
+    vi.spyOn(connector, 'getAccountAddresses').mockRejectedValue(new Error('not connected'))
+    const requestSpy = vi.spyOn(mocks.wallet, 'request').mockResolvedValue(
+      mockSatsConnectProvider.mockRequestResolve({
+        id: 'mock_id',
+        addresses: [
+          {
+            address: 'bcrt1q_mock_address',
+            purpose: 'payment' as AddressPurpose,
+            addressType: 'p2wpkh' as AddressType,
+            publicKey: 'mock_public_key',
+            walletType: 'software'
+          }
+        ],
+        network: {
+          name: 'Bitcoin',
+          stacks: { name: BitcoinNetworkType.Regtest },
+          bitcoin: { name: BitcoinNetworkType.Regtest }
+        },
+        walletType: 'software'
+      })
+    )
+
+    await expect(connector.connect()).resolves.toBe('bcrt1q_mock_address')
+    expect(requestSpy).toHaveBeenCalledWith('wallet_connect', {
+      network: BitcoinNetworkType.Regtest
+    })
+  })
+
   describe('events after connection', () => {
     let addListenerSpy: MockInstance<typeof mocks.wallet.addListener>
     const addListenerCallbackMock = vi.fn(() => {})
@@ -445,6 +487,19 @@ describe('SatsConnectConnector', () => {
       })
 
       expect(emitSpy).toHaveBeenCalledWith('chainChanged', bitcoin.caipNetworkId)
+    })
+
+    it('should emit chainChanged from the bitcoin network on networkChange event', async () => {
+      const emitSpy = vi.spyOn(connector, 'emit')
+      const callback = addListenerSpy.mock.calls.find(([event]) => event === 'networkChange')?.[1]
+
+      await callback?.({
+        type: 'networkChange',
+        stacks: { name: 'devnet' },
+        bitcoin: { name: BitcoinNetworkType.Regtest }
+      })
+
+      expect(emitSpy).toHaveBeenCalledWith('chainChanged', bitcoinRegtest.caipNetworkId)
     })
   })
 })

@@ -1,5 +1,4 @@
 import {
-  BitcoinNetworkType,
   type BitcoinProvider,
   type BtcRequestMethod,
   type BtcRequests,
@@ -251,7 +250,7 @@ export class SatsConnectConnector extends ProviderEventEmitter implements Bitcoi
       }),
 
       provider.addListener('networkChange', _data => {
-        const chainId = mapXverseNameToCaipNetwork(_data.stacks.name as BitcoinNetworkType)
+        const chainId = mapXverseNameToCaipNetwork(_data.bitcoin.name)
         this.emit('chainChanged', chainId)
       })
     )
