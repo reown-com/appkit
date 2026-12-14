@@ -49,12 +49,9 @@ export async function connectSocial(
   const authConnector = ConnectorController.getAuthConnector()
 
   let popupWindow: Window | null = null
+  let timeout: ReturnType<typeof setTimeout> | undefined = undefined
 
   try {
-    const timeout = setTimeout(() => {
-      throw new Error('Social login timed out. Please try again.')
-    }, 45_000)
-
     if (authConnector && socialProvider) {
       if (!CoreHelperUtil.isTelegram()) {
         popupWindow = getPopupWindow()
@@ -70,12 +67,16 @@ export async function connectSocial(
         throw new Error('Could not create social popup')
       }
 
-      const { uri } = await authConnector.provider.getSocialRedirectUri({
-        provider: socialProvider
-      })
+      const { uri } = await Promise.race([
+        authConnector.provider.getSocialRedirectUri({ provider: socialProvider }),
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(() => {
+            reject(new Error('Social login timed out. Please try again.'))
+          }, 45_000)
+        })
+      ])
 
       if (!uri) {
-        popupWindow?.close()
         throw new Error('Could not fetch the social redirect uri')
       }
 
@@ -89,8 +90,6 @@ export async function connectSocial(
 
         CoreHelperUtil.openHref(parsedUri, '_top')
       }
-
-      clearTimeout(timeout)
     }
   } catch (error) {
     popupWindow?.close()
@@ -102,6 +101,8 @@ export async function connectSocial(
       event: 'SOCIAL_LOGIN_ERROR',
       properties: { provider: socialProvider, message: errorMessage }
     })
+  } finally {
+    clearTimeout(timeout)
   }
 }
 
