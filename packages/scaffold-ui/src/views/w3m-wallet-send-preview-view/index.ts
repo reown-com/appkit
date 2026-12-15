@@ -1,7 +1,7 @@
 import { LitElement, html } from 'lit'
 import { state } from 'lit/decorators.js'
 
-import { ConstantsUtil as CommonConstantsUtil, ErrorUtil } from '@reown/appkit-common'
+import { ErrorUtil } from '@reown/appkit-common'
 import {
   AppKitError,
   ChainController,
@@ -76,7 +76,7 @@ export class W3mWalletSendPreviewView extends LitElement {
           </wui-flex>
           <wui-preview-item
             text="${this.sendTokenAmount
-              ? UiHelperUtil.roundNumber(this.sendTokenAmount, 6, 5)
+              ? UiHelperUtil.roundNumber(Number(this.sendTokenAmount), 6, 5)
               : 'unknown'} ${this.token?.symbol}"
             .imageSrc=${this.token?.iconUrl}
           ></wui-preview-item>
@@ -142,7 +142,7 @@ export class W3mWalletSendPreviewView extends LitElement {
   private sendValueTemplate() {
     if (!this.params && this.token && this.sendTokenAmount) {
       const price = this.token.price
-      const totalValue = price * this.sendTokenAmount
+      const totalValue = price * Number(this.sendTokenAmount)
 
       return html`<wui-text variant="md-regular" color="primary"
         >$${totalValue.toFixed(2)}</wui-text
@@ -168,21 +168,18 @@ export class W3mWalletSendPreviewView extends LitElement {
         RouterController.replace('Account')
       }
     } catch (error) {
-      let errMessage = 'Failed to send transaction. Please try again.'
+      let errMessage = 'Failed to send transaction'
 
       const isUserRejectedRequestError =
         error instanceof AppKitError &&
         error.originalName === ErrorUtil.PROVIDER_RPC_ERROR_NAME.USER_REJECTED_REQUEST
 
-      // eslint-disable-next-line no-warning-comments
-      // TODO: Remove this once we have a better way to handle errors for each adapter
-      if (
-        ChainController.state.activeChain === CommonConstantsUtil.CHAIN.SOLANA ||
-        isUserRejectedRequestError
-      ) {
-        if (error instanceof Error) {
-          errMessage = error.message
-        }
+      const isSendTransactionError =
+        error instanceof AppKitError &&
+        error.originalName === ErrorUtil.PROVIDER_RPC_ERROR_NAME.SEND_TRANSACTION_ERROR
+
+      if (isUserRejectedRequestError || isSendTransactionError) {
+        errMessage = error.message
       }
 
       EventsController.sendEvent({

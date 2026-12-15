@@ -54,7 +54,7 @@ const mockNetwork: CaipNetwork = {
 
 const mockSendControllerState = {
   token: mockToken,
-  sendTokenAmount: 5,
+  sendTokenAmount: '5',
   receiverAddress: '0x456',
   loading: false,
   tokenBalances: [mockToken]
@@ -73,6 +73,7 @@ const mockConnectionControllerClient: ConnectionControllerClient = {
   parseUnits: vi.fn(),
   formatUnits: vi.fn(),
   writeContract: vi.fn(),
+  writeSolanaTransaction: vi.fn(),
   getEnsAddress: vi.fn(),
   getEnsAvatar: vi.fn(),
   grantPermissions: vi.fn(),

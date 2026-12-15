@@ -215,25 +215,68 @@ export const tonSdkOptions: SdkOption[] = [
   }
 ]
 
-export const siwxSdkOptions: SdkOption[] = [
+export const tronSdkOptions: SdkOption[] = [
   {
-    title: 'Reown Authentication',
-    link: '/appkit?name=reown-authentication',
-    description: 'SIWX configuration using Reown Authentication'
-  },
+    title: 'Default',
+    link: '/appkit?name=tron',
+    description: 'Basic configuration using Tron as a driving library'
+  }
+]
+
+export const stellarSdkOptions: SdkOption[] = [
+  {
+    title: 'Default',
+    link: '/appkit?name=stellar',
+    description: 'Basic configuration using Stellar as a driving library'
+  }
+]
+
+export const siwxSdkOptions: SdkOption[] = [
   {
     title: 'Default SIWX',
     link: '/appkit?name=siwx-default',
     description:
       'Multichain SIWX configuration with Ethers, Solana and Bitcoin adapters enabled for AppKit'
-  }
-]
-
-export const paySdkOptions: SdkOption[] = [
+  },
   {
-    title: 'Default',
-    link: '/appkit?name=pay-default',
-    description: 'AppKit Pay with default configuration'
+    title: 'SIWX Solana',
+    link: '/appkit?name=siwx-solana',
+    description: 'SIWX configuration for Solana'
+  },
+  {
+    title: 'SIWX Bitcoin',
+    link: '/appkit?name=siwx-bitcoin',
+    description: 'SIWX configuration for Bitcoin'
+  },
+  {
+    title: 'SIWX TON',
+    link: '/appkit?name=siwx-ton',
+    description: 'SIWX configuration for TON'
+  },
+  {
+    title: 'SIWX Tron',
+    link: '/appkit?name=siwx-tron',
+    description: 'SIWX configuration for Tron'
+  },
+  {
+    title: 'SIWX Stellar',
+    link: '/appkit?name=siwx-stellar',
+    description: 'SIWX configuration for Stellar'
+  },
+  {
+    title: 'SIWX Wagmi',
+    link: '/appkit?name=siwx-wagmi',
+    description: 'SIWX configuration for EVM using Wagmi'
+  },
+  {
+    title: 'SIWX Ethers',
+    link: '/appkit?name=siwx-ethers',
+    description: 'SIWX configuration for EVM using Ethers'
+  },
+  {
+    title: 'SIWX Ethers5',
+    link: '/appkit?name=siwx-ethers5',
+    description: 'SIWX configuration for EVM using Ethers5'
   }
 ]
 
@@ -262,5 +305,10 @@ export const customSdkOptions: SdkOption[] = [
     ],
     description:
       'AppKit configuration with `enableReconnect` flag set to false to disable reconnect on page load'
+  },
+  {
+    title: 'Coinbase SDK Disabled',
+    link: '/appkit?name=flag-no-coinbase',
+    description: 'AppKit configuration with Coinbase SDK disabled to test mobile deeplink redirect'
   }
 ]

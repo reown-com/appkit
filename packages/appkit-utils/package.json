@@ -1,6 +1,6 @@
 {
   "name": "@reown/appkit-utils",
-  "version": "1.8.13",
+  "version": "2.0.0",
   "sideEffects": false,
   "type": "module",
   "main": "./dist/esm/exports/index.js",
@@ -40,6 +40,16 @@
       "types": "./dist/types/exports/ton.d.ts",
       "import": "./dist/esm/exports/ton.js",
       "default": "./dist/esm/exports/ton.js"
+    },
+    "./tron": {
+      "types": "./dist/types/exports/tron.d.ts",
+      "import": "./dist/esm/exports/tron.js",
+      "default": "./dist/esm/exports/tron.js"
+    },
+    "./stellar": {
+      "types": "./dist/types/exports/stellar.d.ts",
+      "import": "./dist/esm/exports/stellar.js",
+      "default": "./dist/esm/exports/stellar.js"
     }
   },
   "typesVersions": {
@@ -52,6 +62,12 @@
       ],
       "ton": [
         "./dist/types/exports/ton.d.ts"
+      ],
+      "tron": [
+        "./dist/types/exports/tron.d.ts"
+      ],
+      "stellar": [
+        "./dist/types/exports/stellar.d.ts"
       ]
     }
   },
@@ -69,19 +85,25 @@
     "@reown/appkit-polyfills": "workspace:*",
     "@reown/appkit-wallet": "workspace:*",
     "@wallet-standard/wallet": "1.1.0",
-    "@walletconnect/logger": "3.0.0",
-    "@walletconnect/universal-provider": "2.23.0",
+    "@walletconnect/logger": "3.0.2",
+    "@walletconnect/universal-provider": "2.23.7",
     "valtio": "2.1.7",
-    "viem": ">=2.37.9"
+    "viem": ">=2.55.13"
   },
   "optionalDependencies": {
     "@base-org/account": "2.4.0",
+    "@coinbase/wallet-sdk": "4.3.6",
     "@safe-global/safe-apps-provider": "0.18.6",
-    "@safe-global/safe-apps-sdk": "9.1.0"
+    "@safe-global/safe-apps-sdk": "9.1.0",
+    "@x402/core": "2.27.0",
+    "@x402/evm": "2.27.0",
+    "@x402/extensions": "2.27.0",
+    "@x402/svm": "2.27.0"
   },
   "devDependencies": {
-    "@walletconnect/types": "2.23.0",
+    "@walletconnect/types": "2.23.7",
     "bs58": "6.0.0",
+    "@solana/kit": "8.3.0",
     "@solana/web3.js": "1.98.4",
     "@wallet-standard/features": "1.1.0",
     "@wallet-standard/base": "1.1.0",

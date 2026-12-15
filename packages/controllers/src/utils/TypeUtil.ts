@@ -9,6 +9,7 @@ import type {
   CaipAddress,
   CaipNetwork,
   CaipNetworkId,
+  ChainId,
   ChainNamespace,
   Hex,
   OnRampProvider,
@@ -75,6 +76,7 @@ export interface LinkingRecord {
   redirect: string
   redirectUniversalLink?: string
   href: string
+  universalHref?: string
 }
 
 export type ProjectId = string
@@ -178,6 +180,7 @@ export interface WcWallet {
     | null
   display_index?: number
   supports_wc?: boolean
+  supports_wcpay?: boolean
 }
 
 export interface ApiGetWalletsRequest {
@@ -190,6 +193,13 @@ export interface ApiGetWalletsRequest {
   exclude?: string[]
   names?: string
   rdns?: string
+  /**
+   * Include wallets that support WalletConnect Pay but are not v2-compatible.
+   * By default the API returns only v2-compatible wallets, which filters these out.
+   */
+  include_pay_only?: boolean
+  /** Sort mode. 'wcpay' bubbles WalletConnect Pay-supporting wallets to the top. */
+  sort?: 'default' | 'wcpay'
 }
 
 export interface ApiGetWalletsResponse {
@@ -274,11 +284,13 @@ export interface BlockchainApiSwapTokensRequest {
 export interface BlockchainApiGetAddressBalanceRequest {
   caipNetworkId: string
   address: string
+  method?: string
+  params?: unknown
 }
 
-export interface BlockchainApiGetAddressBalanceResponse {
+export interface BlockchainApiGetAddressBalanceResponse<T = string> {
   ok: boolean
-  result: string
+  result: T
   jsonrpc: string
   id: string
 }
@@ -307,6 +319,7 @@ export interface BlockchainApiSwapQuoteResponse {
 }
 
 export interface BlockchainApiTokenPriceRequest {
+  caipNetworkId?: CaipNetworkId
   currency?: 'usd' | 'eur' | 'gbp' | 'aud' | 'cad' | 'inr' | 'jpy' | 'btc' | 'eth'
   addresses: string[]
 }
@@ -1136,12 +1149,16 @@ export type NamespaceTypeMap = {
   sui: 'eoa'
   stacks: 'eoa'
   ton: 'eoa'
+  tron: 'eoa'
+  stellar: 'eoa'
 }
 
 export type AccountTypeMap = {
   [K in ChainNamespace]: {
     namespace: K
     address: string
+    chainId?: ChainId
+    caipAddress?: CaipAddress
     type: NamespaceTypeMap[K]
     publicKey?: K extends 'bip122' ? string : never
     path?: K extends 'bip122' ? string : never
@@ -1187,6 +1204,18 @@ export type EstimateGasTransactionArgs =
       chainNamespace: 'solana'
     }
 
+export type SolanaTransactionRequest = {
+  instructions: Array<{
+    keys: Array<{
+      pubkey: string
+      isSigner: boolean
+      isWritable: boolean
+    }>
+    programId: string
+    data: string
+  }>
+}
+
 export interface WriteContractArgs {
   tokenAddress: Address
   fromAddress: Address
@@ -1196,6 +1225,8 @@ export interface WriteContractArgs {
   args: unknown[]
   chainNamespace: ChainNamespace
 }
+
+export type WriteSolanaTransactionArgs = SolanaTransactionRequest
 
 export type AdapterNetworkState = {
   supportsAllNetworks: boolean
@@ -1403,6 +1434,8 @@ export type UseAppKitNetworkReturn = {
   caipNetwork: CaipNetwork | undefined
   chainId: number | string | undefined
   caipNetworkId: CaipNetworkId | undefined
+  approvedCaipNetworkIds: CaipNetworkId[] | undefined
+  supportsAllNetworks: boolean
   switchNetwork: (network: AppKitNetwork) => Promise<void>
 }
 

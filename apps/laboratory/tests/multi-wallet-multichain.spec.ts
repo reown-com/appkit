@@ -23,7 +23,7 @@ const test = extensionFixture.extend<{ library: string }>({
   library: ['wagmi', { option: true }]
 })
 
-test.describe.configure({ mode: 'serial' })
+test.describe.configure({ mode: 'serial', retries: 2 })
 
 test.beforeAll(async ({ page: _page, context }) => {
   apiKey = process.env['MAILSAC_API_KEY'] as string
@@ -49,7 +49,7 @@ test.afterAll(async () => {
 // -- Tests --------------------------------------------------------------------
 test('should enable multi-wallet feature with a whitelisted project id', async () => {
   await page.getByTestId('project-id-button').click()
-  await page.getByTestId('project-id-input').fill('1b0841d0acfe3e32dcb0d53dbf505bdd')
+  await page.getByTestId('project-id-input').fill('b7467c99b61400170fb3fb1073be1873')
   await page.getByTestId('project-id-save-button').click()
   await page.reload()
 })

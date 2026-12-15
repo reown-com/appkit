@@ -298,24 +298,30 @@ export const BlockchainApiController = {
     })
   },
 
-  async getAddressBalance({ caipNetworkId, address }: BlockchainApiGetAddressBalanceRequest) {
+  async getAddressBalance<T = string>({
+    caipNetworkId,
+    address,
+    method = 'getAddressBalance',
+    params
+  }: BlockchainApiGetAddressBalanceRequest) {
     return state.api
-      .post<BlockchainApiGetAddressBalanceResponse>({
+      .post<BlockchainApiGetAddressBalanceResponse<T>>({
         path: `/v1?chainId=${caipNetworkId}&projectId=${OptionsController.state.projectId}`,
         body: {
           id: '1',
           jsonrpc: '2.0',
-          method: 'getAddressBalance',
-          params: { address }
+          method,
+          params: params ?? { address }
         }
       })
       .then(result => result.result)
   },
 
-  async fetchTokenPrice({ addresses }: BlockchainApiTokenPriceRequest) {
-    const isSupported = await BlockchainApiController.isNetworkSupported(
-      ChainController.state.activeCaipNetwork?.caipNetworkId
-    )
+  async fetchTokenPrice({
+    addresses,
+    caipNetworkId = ChainController.state.activeCaipNetwork?.caipNetworkId
+  }: BlockchainApiTokenPriceRequest) {
+    const isSupported = await BlockchainApiController.isNetworkSupported(caipNetworkId)
     if (!isSupported) {
       return { fungibles: [] }
     }
@@ -650,6 +656,30 @@ export const BlockchainApiController = {
         quoteId: 'mocked-quote-id'
       }
     }
+  },
+
+  async getOnrampWidgetUrl({
+    destinationCurrencyCode,
+    walletAddress
+  }: {
+    destinationCurrencyCode: string
+    walletAddress: string
+  }): Promise<string> {
+    const response = await state.api.post<{ url: string }>({
+      path: `/v1/onramp/widget-url`,
+      params: {
+        projectId: OptionsController.state.projectId,
+        new_meld_api: 'true'
+      },
+      body: {
+        projectId: OptionsController.state.projectId,
+        destinationCurrencyCode,
+        walletAddress,
+        externalCustomerId: OptionsController.state.projectId
+      }
+    })
+
+    return response.url
   },
 
   async getSmartSessions(caipAddress: CaipAddress) {

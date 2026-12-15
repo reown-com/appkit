@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=https://review-agent.walletconnect-v1-bridge.workers.dev/wc-review.schema.json
+version: 1
+max_risk: 5

@@ -2,14 +2,22 @@ import type { CreateConfigParameters } from 'wagmi'
 
 import { CoreHelperUtil, type CreateAppKit } from '@reown/appkit'
 import type { AppKitNetwork, CustomRpcUrlMap } from '@reown/appkit-common'
-import { DefaultSIWX, ReownAuthentication } from '@reown/appkit-siwx'
+import { DefaultSIWX } from '@reown/appkit-siwx'
 
 import { ConstantsUtil } from '@/src/utils/ConstantsUtil'
 import { siweConfig } from '@/src/utils/SiweUtils'
 
 import { externalTestConnector } from '../utils/ConnectorUtil'
 
-export type Adapter = 'wagmi' | 'ethers' | 'ethers5' | 'solana' | 'bitcoin' | 'ton'
+export type Adapter =
+  | 'wagmi'
+  | 'ethers'
+  | 'ethers5'
+  | 'solana'
+  | 'bitcoin'
+  | 'ton'
+  | 'tron'
+  | 'stellar'
 export type WagmiConfig = Partial<CreateConfigParameters> & {
   networks: AppKitNetwork[]
   projectId: string
@@ -21,7 +29,6 @@ export type AppKitConfigObject = Record<
     projectId?: string
     wagmiConfig?: WagmiConfig
     adapters?: Adapter[]
-    siwxReown?: boolean
   }
 >
 
@@ -58,7 +65,7 @@ export const appKitConfigs = {
   headless: {
     ...commonAppKitConfig,
     wagmiConfig: commonWagmiConfig,
-    adapters: ['wagmi', 'solana', 'bitcoin', 'ton'],
+    adapters: ['wagmi', 'solana', 'bitcoin', 'ton', 'tron'],
     networks: ConstantsUtil.AllNetworks,
     features: {
       headless: true
@@ -270,6 +277,20 @@ export const appKitConfigs = {
     networks: ConstantsUtil.TonNetworks
   },
 
+  // ----- TRON Variants ------------------------------
+  tron: {
+    ...commonAppKitConfig,
+    adapters: ['tron'],
+    networks: ConstantsUtil.TronNetworks
+  },
+
+  // ----- Stellar Variants ------------------------------
+  stellar: {
+    ...commonAppKitConfig,
+    adapters: ['stellar'],
+    networks: ConstantsUtil.StellarNetworks
+  },
+
   // ----- Solana Variants ------------------------------
   solana: {
     ...commonAppKitConfig,
@@ -317,7 +338,7 @@ export const appKitConfigs = {
   'multichain-all': {
     ...commonAppKitConfig,
     wagmiConfig: commonWagmiConfig,
-    adapters: ['wagmi', 'solana', 'bitcoin', 'ton'],
+    adapters: ['wagmi', 'solana', 'bitcoin', 'ton', 'tron'],
     networks: ConstantsUtil.AllNetworks
   },
   'multichain-no-adapters': {
@@ -370,7 +391,7 @@ export const appKitConfigs = {
   'multichain-no-custom-wallets': {
     ...commonAppKitConfig,
     wagmiConfig: commonWagmiConfig,
-    adapters: ['wagmi', 'solana', 'bitcoin', 'ton'],
+    adapters: ['wagmi', 'solana', 'bitcoin', 'ton', 'tron'],
     networks: ConstantsUtil.AllNetworks,
     customWallets: []
   },
@@ -378,23 +399,84 @@ export const appKitConfigs = {
   // ----- Custom Variants ------------------------------
   'siwx-default': {
     ...commonAppKitConfig,
-    adapters: ['ethers', 'solana', 'bitcoin'],
+    adapters: ['ethers', 'solana', 'bitcoin', 'tron'],
     networks: ConstantsUtil.AllNetworks,
     siwx: new DefaultSIWX()
   },
-  'reown-authentication': {
+
+  // ----- SIWX Single Chain Variants ------------------------------
+  'siwx-wagmi': {
     ...commonAppKitConfig,
-    adapters: ['ethers', 'solana', 'bitcoin'],
-    networks: ConstantsUtil.AllNetworks,
-    siwx: new ReownAuthentication(),
-    siwxReown: true
+    wagmiConfig: commonWagmiConfig,
+    adapters: ['wagmi'],
+    networks: ConstantsUtil.EvmNetworks,
+    siwx: new DefaultSIWX()
   },
-  'pay-default': {
+  'siwx-ethers': {
     ...commonAppKitConfig,
-    adapters: ['ethers', 'solana', 'bitcoin'],
-    networks: ConstantsUtil.AllNetworks,
-    features: { pay: true }
+    adapters: ['ethers'],
+    networks: ConstantsUtil.EvmNetworks,
+    siwx: new DefaultSIWX()
   },
+  'siwx-ethers5': {
+    ...commonAppKitConfig,
+    adapters: ['ethers5'],
+    networks: ConstantsUtil.EvmNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-solana': {
+    ...commonAppKitConfig,
+    adapters: ['solana'],
+    networks: ConstantsUtil.SolanaNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-bitcoin': {
+    ...commonAppKitConfig,
+    adapters: ['bitcoin'],
+    networks: ConstantsUtil.BitcoinNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-ton': {
+    ...commonAppKitConfig,
+    adapters: ['ton'],
+    networks: ConstantsUtil.TonNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-tron': {
+    ...commonAppKitConfig,
+    adapters: ['tron'],
+    networks: ConstantsUtil.TronNetworks,
+    siwx: new DefaultSIWX()
+  },
+  'siwx-stellar': {
+    ...commonAppKitConfig,
+    adapters: ['stellar'],
+    networks: ConstantsUtil.StellarNetworks,
+    siwx: new DefaultSIWX()
+  },
+
+  // ----- SIWX Multichain Variants ------------------------------
+  'siwx-wagmi-solana': {
+    ...commonAppKitConfig,
+    wagmiConfig: commonWagmiConfig,
+    adapters: ['wagmi', 'solana'],
+    networks: [...ConstantsUtil.EvmNetworks, ...ConstantsUtil.SolanaNetworks],
+    siwx: new DefaultSIWX()
+  },
+  'siwx-ethers-solana': {
+    ...commonAppKitConfig,
+    adapters: ['ethers', 'solana'],
+    networks: [...ConstantsUtil.EvmNetworks, ...ConstantsUtil.SolanaNetworks],
+    siwx: new DefaultSIWX()
+  },
+  'siwx-all': {
+    ...commonAppKitConfig,
+    wagmiConfig: commonWagmiConfig,
+    adapters: ['wagmi', 'solana', 'bitcoin', 'ton', 'tron'],
+    networks: ConstantsUtil.AllNetworks,
+    siwx: new DefaultSIWX()
+  },
+
   'universal-links': {
     ...commonAppKitConfig,
     wagmiConfig: commonWagmiConfig,
@@ -407,7 +489,7 @@ export const appKitConfigs = {
     wagmiConfig: { ...commonWagmiConfig, connectors },
     adapters: ['wagmi'],
     networks: ConstantsUtil.EvmNetworks,
-    featuredWalletIds: ['fd20dc426fb37566d803205b19bbc1d4096b248ac04548e3cfb6b3a38bd033aa']
+    featuredWalletIds: ['d0ca99ff52b99abc48743dad0f7fc891e041be73574f7fac4afe5d4bb83845c8']
   },
 
   // ----- Flags -------------------------
@@ -461,6 +543,13 @@ export const appKitConfigs = {
     wagmiConfig: commonWagmiConfig,
     networks: ConstantsUtil.EvmNetworks,
     excludeWalletIds: ['2bd8c14e035c2d48f184aaa168559e86b0e3433228d3c4075900a221785019b0']
+  },
+  'flag-no-coinbase': {
+    ...commonAppKitConfig,
+    wagmiConfig: commonWagmiConfig,
+    adapters: ['wagmi', 'solana'],
+    networks: [...ConstantsUtil.EvmNetworks, ...ConstantsUtil.SolanaNetworks],
+    enableCoinbase: false
   }
 
   // ----- Core -------------------------

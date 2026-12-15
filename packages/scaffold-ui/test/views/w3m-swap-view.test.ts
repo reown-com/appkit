@@ -62,6 +62,7 @@ const mockChainState: ChainControllerState = {
       parseUnits: vi.fn(),
       formatUnits: vi.fn(),
       writeContract: vi.fn(),
+      writeSolanaTransaction: vi.fn(),
       getEnsAddress: vi.fn(),
       getEnsAvatar: vi.fn(),
       grantPermissions: vi.fn(),
@@ -413,7 +414,7 @@ describe('W3mSwapView', () => {
 
     vitestExpect(handleChangeAmountSpy).toHaveBeenCalledWith(
       'sourceToken',
-      '100.00000000000000000000'
+      '100.000000000000000000'
     )
 
     // Wait for debounce timeout
