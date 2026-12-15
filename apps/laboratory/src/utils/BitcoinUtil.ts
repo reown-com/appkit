@@ -116,6 +116,10 @@ export const BitcoinUtil = {
   },
 
   getBitcoinNetwork(networkId: CaipNetworkId): bitcoin.Network {
+    if (networkId === networks.bitcoinRegtest.caipNetworkId) {
+      return bitcoin.networks.regtest
+    }
+
     return this.isTestnet(networkId) ? bitcoin.networks.testnet : bitcoin.networks.bitcoin
   },
 

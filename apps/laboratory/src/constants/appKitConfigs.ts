@@ -3,6 +3,7 @@ import type { CreateConfigParameters } from 'wagmi'
 import { CoreHelperUtil, type CreateAppKit } from '@reown/appkit'
 import type { AppKitNetwork, CustomRpcUrlMap } from '@reown/appkit-common'
 import { DefaultSIWX } from '@reown/appkit-siwx'
+import { bitcoinRegtest } from '@reown/appkit/networks'
 
 import { ConstantsUtil } from '@/src/utils/ConstantsUtil'
 import { siweConfig } from '@/src/utils/SiweUtils'
@@ -267,7 +268,7 @@ export const appKitConfigs = {
   bitcoin: {
     ...commonAppKitConfig,
     adapters: ['bitcoin'],
-    networks: ConstantsUtil.BitcoinNetworks
+    networks: [...ConstantsUtil.BitcoinNetworks, bitcoinRegtest]
   },
 
   // ----- TON Variants ------------------------------

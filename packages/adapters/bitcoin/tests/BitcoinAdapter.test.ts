@@ -646,6 +646,41 @@ describe('BitcoinAdapter', () => {
         })
       ])
     })
+
+    it('should emit switchNetwork with the payment address on networkChange', async () => {
+      vi.spyOn(mocks.wallet, 'request').mockResolvedValue(
+        mockSatsConnectProvider.mockRequestResolve({
+          addresses: [
+            { address: 'ordinal_address', purpose: 'ordinals', publicKey: 'ordinal_public_key' },
+            { address: 'payment_address', purpose: 'payment', publicKey: 'payment_public_key' }
+          ] as unknown as Address[],
+          id: 'mock_id',
+          network: {
+            name: 'Bitcoin',
+            stacks: { name: BitcoinNetworkType.Testnet4 },
+            bitcoin: { name: BitcoinNetworkType.Testnet4 }
+          },
+          walletType: 'software'
+        })
+      )
+      vi.spyOn(adapter, 'getConnectorId').mockReturnValue(mocks.provider.name)
+
+      const callback = mocks.wallet.addListener.mock.calls.find(
+        ([name]) => name === 'networkChange'
+      )![1]
+
+      await callback({
+        type: 'networkChange',
+        stacks: { name: 'devnet' },
+        bitcoin: { name: BitcoinNetworkType.Testnet4 }
+      })
+      await vi.waitFor(() => expect(listeners.switchNetwork).toHaveBeenCalled())
+
+      expect(listeners.switchNetwork).toHaveBeenCalledWith({
+        chainId: bitcoinTestnet.caipNetworkId,
+        address: 'payment_address'
+      })
+    })
   })
 
   describe('switchNetwork', () => {

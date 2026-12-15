@@ -141,8 +141,12 @@ export class BitcoinAdapter extends AdapterBlueprint<BitcoinConnector> {
       : undefined
 
     if (accounts && accounts.length > 1) {
-      const payment = accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.PAYMENT]
-      const ordinal = accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.ORDINAL]
+      const payment =
+        accounts.find(a => a.type === 'payment') ??
+        accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.PAYMENT]
+      const ordinal =
+        accounts.find(a => a.type === 'ordinal') ??
+        accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.ORDINAL]
 
       accounts = [
         CoreHelperUtil.createAccount({
@@ -312,8 +316,12 @@ export class BitcoinAdapter extends AdapterBlueprint<BitcoinConnector> {
             : undefined
 
           if (accounts && accounts.length > 1) {
-            const payment = accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.PAYMENT]
-            const ordinal = accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.ORDINAL]
+            const payment =
+              accounts.find(a => a.type === 'payment') ??
+              accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.PAYMENT]
+            const ordinal =
+              accounts.find(a => a.type === 'ordinal') ??
+              accounts[BitcoinConstantsUtil.ACCOUNT_INDEXES.ORDINAL]
 
             accounts = [
               CoreHelperUtil.createAccount({
@@ -588,13 +596,17 @@ export class BitcoinAdapter extends AdapterBlueprint<BitcoinConnector> {
       throw new Error('BitcoinAdapter:onChainChanged - connector is undefined')
     }
 
-    const { address } = await this.connect({
+    const { address: connectedAddress } = await this.connect({
       id: connector.id,
       chainId,
       type: ''
     })
 
     const accounts = await this.getAccounts({ id: connector.id })
+    const address =
+      accounts.accounts.find(a => a.type === 'payment')?.address ??
+      accounts.accounts[0]?.address ??
+      connectedAddress
     const chain = connector.chains.find(c => c.id === chainId) || connector.chains[0]
 
     if (
