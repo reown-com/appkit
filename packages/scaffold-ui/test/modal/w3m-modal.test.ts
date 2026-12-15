@@ -433,5 +433,23 @@ describe('W3mModal', () => {
       expect(ModalController.close).not.toHaveBeenCalled()
       expect(ChainController.setIsSwitchingNamespace).toHaveBeenCalledWith(false)
     })
+
+    it('should close embedded modal when an address arrives after being disconnected', async () => {
+      ;(element as any).enableEmbedded = true
+      ;(element as any).caipAddress = undefined
+
+      await (element as any).onNewAddress('eip155:1:0x123')
+
+      expect(ModalController.close).toHaveBeenCalled()
+    })
+
+    it('should not close embedded modal when switching between connected addresses', async () => {
+      ;(element as any).enableEmbedded = true
+      ;(element as any).caipAddress = 'eip155:1:0x123'
+
+      await (element as any).onNewAddress('eip155:1:0x456')
+
+      expect(ModalController.close).not.toHaveBeenCalled()
+    })
   })
 })
