@@ -1,5 +1,6 @@
 import { LitElement, html } from 'lit'
 import { property } from 'lit/decorators.js'
+import { ifDefined } from 'lit/directives/if-defined.js'
 
 import '../../components/wui-icon/index.js'
 import '../../components/wui-image/index.js'
@@ -37,9 +38,17 @@ export class WuiSelect extends LitElement {
 
   @property({ type: Boolean }) public disabled = false
 
+  /** Accessible name for the button, rendered as aria-label. Needed when the select shows only an image */
+  @property() public label?: string = undefined
+
   // -- Render -------------------------------------------- //
   public override render() {
-    return html`<button ?disabled=${this.disabled} data-size=${this.size} data-type=${this.type}>
+    return html`<button
+      ?disabled=${this.disabled}
+      data-size=${this.size}
+      data-type=${this.type}
+      aria-label=${ifDefined(this.label)}
+    >
       ${this.imageTemplate()} ${this.textTemplate()}
       <wui-flex class="right-icon-container">
         <wui-icon name="chevronBottom"></wui-icon>

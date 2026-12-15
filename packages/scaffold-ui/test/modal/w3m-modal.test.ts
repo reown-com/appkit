@@ -8,6 +8,7 @@ import {
   AlertController,
   ApiController,
   ChainController,
+  ConnectorController,
   ModalController,
   OptionsController,
   RouterController,
@@ -73,6 +74,43 @@ describe('W3mModal', () => {
     it('should not render overlay in embedded mode', () => {
       const overlay = HelpersUtil.getByTestId(element, 'w3m-modal-overlay')
       expect(overlay).toBeNull()
+    })
+
+    it('should name the card after the current view heading', async () => {
+      RouterController.reset('Connect')
+      element = await fixture(html`<w3m-modal .enableEmbedded=${true}></w3m-modal>`)
+      const card = HelpersUtil.getByTestId(element, 'w3m-modal-card')
+      expect(card.getAttribute('aria-label')).toBe('Connect Wallet')
+
+      RouterController.push('Networks')
+      await elementUpdated(element)
+      expect(card.getAttribute('aria-label')).toBe('Choose Network')
+
+      RouterController.push('Account')
+      await elementUpdated(element)
+      expect(card.getAttribute('aria-label')).toBe('Account')
+    })
+
+    it('should split a multi-word view name when the view has no heading', async () => {
+      RouterController.reset('AccountSettings')
+      element = await fixture(html`<w3m-modal .enableEmbedded=${true}></w3m-modal>`)
+      const card = HelpersUtil.getByTestId(element, 'w3m-modal-card')
+
+      expect(card.getAttribute('aria-label')).toBe('Account Settings')
+    })
+
+    it('should name the card Connect Email Wallet when email is the only connector', async () => {
+      const getConnectorsSpy = vi
+        .spyOn(ConnectorController, 'getConnectors')
+        .mockReturnValue([{ id: 'w3m-email' }] as ReturnType<
+          typeof ConnectorController.getConnectors
+        >)
+      RouterController.reset('Connect')
+      element = await fixture(html`<w3m-modal .enableEmbedded=${true}></w3m-modal>`)
+      const card = HelpersUtil.getByTestId(element, 'w3m-modal-card')
+
+      expect(card.getAttribute('aria-label')).toBe('Connect Email Wallet')
+      getConnectorsSpy.mockRestore()
     })
 
     it('should close modal when wallet is connected', async () => {
