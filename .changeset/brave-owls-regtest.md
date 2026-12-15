@@ -29,4 +29,4 @@
 '@reown/appkit-wallet-button': patch
 ---
 
-Added the `bitcoinRegtest` network so dapps can connect Xverse on Bitcoin Regtest. Xverse no longer throws `Network ... not supported by Xverse wallet` when connecting or switching to Regtest, and network changes made inside Xverse are now read from the Bitcoin network instead of the Stacks network.
+Added the `bitcoinRegtest` network so dapps can connect Xverse on Bitcoin Regtest. Xverse no longer throws `Network ... not supported by Xverse wallet` when connecting or switching to Regtest, and network changes made inside Xverse are now read from the Bitcoin network instead of the Stacks network. The Bitcoin adapter now picks the payment address by its purpose instead of its position in the wallet's address list, so the active address no longer switches to the ordinals address after a network change.

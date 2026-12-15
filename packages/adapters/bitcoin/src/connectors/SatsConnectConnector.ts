@@ -74,7 +74,10 @@ export class SatsConnectConnector extends ProviderEventEmitter implements Bitcoi
     const networkName = mapCaipNetworkToXverseName(currentNetwork?.caipNetworkId)
 
     const address = await this.getAccountAddresses()
-      .then(addresses => addresses[0]?.address)
+      .then(
+        addresses =>
+          (addresses.find(add => (add.purpose as string) === 'payment') ?? addresses[0])?.address
+      )
       .catch(() =>
         this.internalRequest('wallet_connect', {
           network: networkName

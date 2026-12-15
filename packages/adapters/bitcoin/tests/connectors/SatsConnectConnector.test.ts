@@ -12,6 +12,7 @@ import { HelpersUtil } from '@reown/appkit-utils'
 import { bitcoin, bitcoinRegtest, bitcoinTestnet, mainnet } from '@reown/appkit/networks'
 
 import { SatsConnectConnector } from '../../src/connectors/SatsConnectConnector'
+import { AddressPurpose as BitcoinAddressPurpose } from '../../src/utils/BitcoinConnector'
 import { mockSatsConnectProvider } from '../mocks/mockSatsConnect'
 
 describe('SatsConnectConnector', () => {
@@ -365,6 +366,15 @@ describe('SatsConnectConnector', () => {
     )
 
     await expect(connector.connect()).resolves.not.toThrow()
+  })
+
+  it('should connect with the payment address when the wallet returns ordinals first', async () => {
+    vi.spyOn(connector, 'getAccountAddresses').mockResolvedValue([
+      { address: 'ordinal_address', purpose: BitcoinAddressPurpose.Ordinal },
+      { address: 'payment_address', purpose: BitcoinAddressPurpose.Payment }
+    ])
+
+    await expect(connector.connect()).resolves.toBe('payment_address')
   })
 
   it('should switch to Regtest network', async () => {
