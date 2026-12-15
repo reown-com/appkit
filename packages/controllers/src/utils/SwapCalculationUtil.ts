@@ -33,6 +33,12 @@ export const SwapCalculationUtil = {
   }) {
     const inputValue = NumberUtil.bigNumber(sourceTokenAmount).times(sourceTokenPriceInUSD)
     const outputValue = NumberUtil.bigNumber(toTokenAmount).times(toTokenPriceInUSD)
+
+    // Price impact can't be calculated without the USD price of both tokens
+    if (inputValue.eq(0) || outputValue.eq(0)) {
+      return undefined
+    }
+
     const priceImpact = inputValue.minus(outputValue).div(inputValue).times(100)
 
     return priceImpact.toNumber()

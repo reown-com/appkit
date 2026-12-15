@@ -118,6 +118,20 @@ describe('SwapController', () => {
     expect(SwapController.state.maxSlippage).toEqual(0.0001726)
   })
 
+  it('should not report insufficient balance when the source token has no USD price', async () => {
+    const sourceTokenPriceInUSD = SwapController.state.sourceTokenPriceInUSD
+    SwapController.state.sourceTokenPriceInUSD = 0
+    SwapController.setSourceTokenAmount(sourceTokenAmount)
+
+    await SwapController.swapTokens()
+
+    expect(SwapController.state.inputError).toBeUndefined()
+    expect(SwapController.state.priceImpact).toBeUndefined()
+    expect(SwapController.state.maxSlippage).toEqual(0.0001726)
+
+    SwapController.state.sourceTokenPriceInUSD = sourceTokenPriceInUSD
+  })
+
   it('should handle large token amounts with 18 decimal token', async () => {
     const inputAmount = '499999999999999'
     const expectedAmount = '499999999999999000000000000000000'
