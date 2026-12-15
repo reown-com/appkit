@@ -209,14 +209,12 @@ export const WcHelpersUtil = {
     configOverride?: OptionsControllerState['universalProviderConfigOverride']
   ): NamespaceConfig {
     const defaultNamespaces = caipNetworks.reduce<NamespaceConfig>((acc, chain) => {
-      const { id, chainNamespace, rpcUrls } = chain
+      const { id, chainNamespace, rpcUrls, caipNetworkId } = chain
       const rpcUrl = rpcUrls.default.http[0]
 
       if (!acc[chainNamespace]) {
         acc[chainNamespace] = this.createDefaultNamespace(chainNamespace)
       }
-
-      const caipNetworkId = `${chainNamespace}:${id}`
 
       // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style
       const namespace = acc[chainNamespace]

@@ -190,6 +190,45 @@ describe('WcHelpersUtil', () => {
       const namespaces = WcHelpersUtil.createNamespaces([])
       expect(namespaces).toEqual({})
     })
+
+    test('uses caipNetworkId when the network id is a different alias', () => {
+      const namespaces = WcHelpersUtil.createNamespaces([
+        {
+          ...mockEthereumNetwork,
+          id: 'eth-alias',
+          caipNetworkId: 'eip155:1'
+        },
+        {
+          ...mockSolanaNetwork,
+          id: 'solana-mainnet',
+          caipNetworkId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'
+        },
+        {
+          id: 'stellar-pubnet',
+          chainNamespace: 'stellar',
+          caipNetworkId: 'stellar:pubnet',
+          name: 'Stellar',
+          nativeCurrency: { name: 'Lumens', decimals: 7, symbol: 'XLM' },
+          rpcUrls: { default: { http: ['https://horizon.stellar.org'] } }
+        } as CaipNetwork
+      ])
+
+      expect(namespaces.eip155?.chains).toEqual(['eip155:1'])
+      expect(namespaces.eip155?.rpcMap).toEqual({
+        'eth-alias': 'https://mainnet.infura.io/v3/YOUR-PROJECT-ID'
+      })
+      expect(namespaces.solana?.chains).toEqual([
+        'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+        'solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ'
+      ])
+      expect(namespaces.solana?.rpcMap).toEqual({
+        'solana-mainnet': 'https://api.mainnet-beta.solana.com'
+      })
+      expect(namespaces.stellar?.chains).toEqual(['stellar:pubnet'])
+      expect(namespaces.stellar?.rpcMap).toEqual({
+        'stellar-pubnet': 'https://horizon.stellar.org'
+      })
+    })
   })
 
   describe('getChainsFromNamespaces', () => {
