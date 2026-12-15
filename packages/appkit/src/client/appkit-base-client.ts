@@ -369,6 +369,7 @@ export abstract class AppKitBaseClient {
     const { ...optionsCopy } = options
     delete optionsCopy.adapters
     delete optionsCopy.universalProvider
+    delete optionsCopy.appSignature
 
     EventsController.sendEvent({
       type: 'track',
@@ -1849,7 +1850,12 @@ export abstract class AppKitBaseClient {
         url: this.options?.metadata ? this.options?.metadata.url : '',
         icons: this.options?.metadata ? this.options?.metadata.icons : ['']
       },
-      logger
+      logger,
+      /*
+       * Spread so the published UniversalProviderOpts, which predates `appSignature`, accepts it.
+       * Remove the spread once AppKit depends on a universal-provider release that has it.
+       */
+      ...(this.options?.appSignature ? { appSignature: this.options.appSignature } : {})
     }
 
     OptionsController.setManualWCControl(Boolean(this.options?.manualWCControl))
