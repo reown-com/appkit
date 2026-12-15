@@ -254,15 +254,15 @@ describe('W3mFrameProvider', () => {
     })
   })
 
-  it('should timeout after 2 minutes of no response on request', async () => {
+  it('should reject the request after 2 minutes of no response, without aborting the shared controller', async () => {
     vi.useFakeTimers()
     const onTimeoutMock = vi.fn<(reason: EmbeddedWalletTimeoutReason) => void>()
-    const testAbortController = new AbortController()
+    const sharedAbortController = new AbortController()
 
     const testProvider = new W3mFrameProvider({
       projectId,
       onTimeout: onTimeoutMock,
-      abortController: testAbortController,
+      abortController: sharedAbortController,
       getActiveCaipNetwork,
       getCaipNetworks
     })
@@ -273,16 +273,16 @@ describe('W3mFrameProvider', () => {
     testProvider['w3mFrame'].iframeIsReady = true
     testProvider['w3mFrame'].frameLoadPromise = Promise.resolve()
 
-    testProvider.connectEmail({ email: 'test@example.com' }).catch(() => {})
+    const request = testProvider.connectEmail({ email: 'test@example.com' })
+    const rejection = expect(request).rejects.toThrow('The embedded wallet request timed out')
 
-    await Promise.resolve()
-    await Promise.resolve()
-    vi.advanceTimersByTime(121_000)
-    await Promise.resolve()
-    await Promise.resolve()
+    // The request timeout is only scheduled once the iframe is known to be ready.
+    await vi.advanceTimersByTimeAsync(121_000)
 
+    await rejection
     expect(onTimeoutMock).toHaveBeenCalledWith('iframe_request_timeout')
-    expect(testAbortController.signal.aborted).toBe(true)
+    // A timed out request must not take down the embedded wallet for the rest of the session.
+    expect(sharedAbortController.signal.aborted).toBe(false)
 
     vi.useRealTimers()
   })
@@ -329,34 +329,62 @@ describe('W3mFrameProvider', () => {
     expect(generatePlatformLoggerSpy).not.toHaveBeenCalled()
   })
 
-  it('should timeout if frame ready event is not received within 20 seconds', async () => {
+  it('should reject the request if the frame is not ready within 20 seconds, without aborting the shared controller', async () => {
     vi.useFakeTimers()
     const onTimeoutMock = vi.fn<(reason: EmbeddedWalletTimeoutReason) => void>()
-    const testAbortController = new AbortController()
+    const sharedAbortController = new AbortController()
 
     const testProvider = new W3mFrameProvider({
       projectId,
       onTimeout: onTimeoutMock,
-      abortController: testAbortController,
+      abortController: sharedAbortController,
       getActiveCaipNetwork,
       getCaipNetworks
     })
 
     testProvider['isInitialized'] = true
-    testProvider['w3mFrame'].frameLoadPromise = Promise.resolve()
+    // The iframe never becomes ready, so the load promise never resolves.
+    testProvider['w3mFrame'].frameLoadPromise = new Promise<void>(() => {})
 
-    testProvider.connectEmail({ email: 'test@example.com' }).catch(() => {})
-
-    await Promise.resolve()
-
-    vi.advanceTimersByTime(121_000)
+    const request = testProvider.connectEmail({ email: 'test@example.com' })
 
     await Promise.resolve()
+    await Promise.resolve()
 
+    vi.advanceTimersByTime(20_000)
+
+    await expect(request).rejects.toThrow('The embedded wallet could not be loaded in time')
     expect(onTimeoutMock).toHaveBeenCalledWith('iframe_load_failed')
-    expect(testAbortController.signal.aborted).toBe(true)
+    expect(sharedAbortController.signal.aborted).toBe(false)
 
     vi.useRealTimers()
+  })
+
+  it('should still reject pending requests when the shared controller is aborted', async () => {
+    const sharedAbortController = new AbortController()
+
+    const testProvider = new W3mFrameProvider({
+      projectId,
+      onTimeout: vi.fn(),
+      abortController: sharedAbortController,
+      getActiveCaipNetwork,
+      getCaipNetworks
+    })
+
+    vi.spyOn(testProvider['w3mFrame'].events, 'postAppEvent').mockImplementation(() => {})
+
+    testProvider['isInitialized'] = true
+    testProvider['w3mFrame'].iframeIsReady = true
+    testProvider['w3mFrame'].frameLoadPromise = Promise.resolve()
+
+    const request = testProvider.connectEmail({ email: 'test@example.com' })
+
+    await Promise.resolve()
+    await Promise.resolve()
+
+    sharedAbortController.abort()
+
+    await expect(request).rejects.toThrow()
   })
 
   it('should return correct rpc url based on chainId parameter in getRpcUrl', () => {
